@@ -39,6 +39,8 @@ const painted = await page.evaluate(() => {
 });
 ok('plot canvas painted', painted > 100, String(painted));
 await shot(page, 'integration-dark');
+if (shots) await page.locator('section[aria-labelledby=conv-h]').screenshot({ path: 'docs/screenshots/integration-convergence.png' });
+if (shots) await page.locator('section[aria-labelledby=th-h]').screenshot({ path: 'docs/screenshots/theory-katex.png' });
 // change function
 await page.fill('#f-input', 'x^2');
 await page.fill('#b-input', '1');
@@ -98,6 +100,10 @@ ok('step 0 shows start text', /Start/.test(await page.locator('#step-desc').inne
 await page.click('#s-next'); await page.click('#s-next'); await wait(page, 300);
 ok('step 2 text', /Krok 2/.test(await page.locator('#step-desc').innerText()));
 await shot(page, 'roots-newton-dark');
+await page.check('#s-zoom'); await wait(page, 300);
+ok('zoom param in URL', /z=1/.test(page.url()));
+await shot(page, 'roots-newton-zoom');
+await page.uncheck('#s-zoom');
 // failure presets
 for (const [label, expect, name] of [
   ['Awaria: ∛x — Newton rozbiega się', /Rozbieżność/, 'diverge'],
@@ -116,6 +122,7 @@ await page.click('input[name=rmethod][value=bisection]'); await wait(page, 500);
 await page.click('#s-first'); for (let i = 0; i < 4; i++) await page.click('#s-next');
 await wait(page, 400);
 await shot(page, 'roots-bisection-dark');
+if (shots) await page.locator('section[aria-labelledby=rconv-h]').screenshot({ path: 'docs/screenshots/roots-convergence.png' });
 await page.click('#s-last'); await wait(page, 400);
 ok('bisection converged to sqrt2', /1\.41421356/.test(await page.locator('#rstats').innerText()));
 await page.click('input[name=rmethod][value=secant]'); await wait(page, 400);

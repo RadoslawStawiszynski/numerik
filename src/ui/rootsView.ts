@@ -2,7 +2,7 @@ import { fmt, fmtSci, parseNumber } from '../core/format';
 import { parseFunction } from '../core/parser';
 import type { ParsedFunction } from '../core/parser';
 import {
-  bisection, newton, numericDerivative, observedOrder, ROOT_METHODS, secant,
+  bisection, linearRate, newton, numericDerivative, observedOrder, ROOT_METHODS, secant,
 } from '../core/roots';
 import type { BisectionStep, NewtonStep, RootMethod, RootRun, RootStatus, SecantStep } from '../core/roots';
 import { Chart } from './chart';
@@ -227,7 +227,7 @@ export class RootsView implements View {
     this.plot.prepare = (a) => this.preparePlot(a);
     this.plot.setScene((sc) => this.drawPlot(sc));
     this.conv = new Chart(qs<HTMLCanvasElement>(this.root, '#rconv'), {
-      yScale: 'log', xLabel: t('root.compare.k'), yLabel: t('root.compare.err'), margin: { l: 56, r: 16, t: 12, b: 34 },
+      yScale: 'log', xLabel: t('root.compare.k'), yLabel: t('root.compare.err'), margin: { l: 64, r: 24, t: 12, b: 34 },
     });
     this.conv.prepare = () => this.prepareConv();
     this.conv.setScene((sc) => this.drawConv(sc));
@@ -494,13 +494,12 @@ export class RootsView implements View {
     const ok = status === 'converged';
     box.className = `status ${ok ? 'ok' : 'fail'}`;
     box.innerHTML = `<span class="status-icon" aria-hidden="true">${ok ? '✓' : '!'}</span><div><strong>${esc(t(`root.status.${status}.title` as Key))}</strong><p>${esc(body)}</p></div>`;
-    const order = observedOrder(run.iterates, S.refRoot);
     const stat = (label: string, value: string, c = '') => `<div class="stat ${c}"><dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd></div>`;
     stats.innerHTML = Number.isFinite(run.root) && status !== 'no-bracket'
       ? stat(t('root.result.root'), fmt(run.root, 14), 'primary') +
         stat(t('root.result.residual'), fmtSci(fRoot, 3)) +
         stat(t('root.result.iters'), String(run.steps.length)) +
-        stat(t('root.result.order'), ok && Number.isFinite(order) ? order.toFixed(2) : '—')
+        stat(t('root.result.order'), ok ? orderText(this.s.m, run.iterates, S.refRoot) : '—')
       : '';
   }
 
@@ -511,12 +510,12 @@ export class RootsView implements View {
     const rows = ROOT_METHODS.map((m) => {
       const run = S.runs[m];
       const ok = run.status === 'converged' && Math.abs(S.fn.f(run.root)) <= 1e-6 * Math.max(1, Math.abs(S.fn.f(S.x0)) || 0);
-      const order = ok ? observedOrder(run.iterates, S.refRoot) : NaN;
+      const order = ok ? orderText(m, run.iterates, S.refRoot) : '—';
       const label = ok ? t('root.status.converged.title') : run.status === 'converged' ? t('root.status.pole.title') : t(`root.status.${run.status}.title` as Key);
       return `<tr class="${m === this.s.m ? 'current' : ''}"><th scope="row"><span class="swatch" style="--sw: var(--${METHOD_COLOR[m]})"></span>${esc(t(METHOD_KEY[m]))}</th>
         <td><span class="pill ${ok ? 'ok' : 'fail'}">${esc(label)}</span></td><td class="mono">${run.steps.length}</td>
         <td class="mono">${esc(Number.isFinite(run.root) ? fmt(run.root, 12) : '—')}</td>
-        <td class="mono">${Number.isFinite(order) ? order.toFixed(2) : '—'}</td><td class="mono">${THEORY_ORDER[m]}</td></tr>`;
+        <td class="mono">${esc(order)}</td><td class="mono">${THEORY_ORDER[m]}</td></tr>`;
     }).join('');
     table.innerHTML = `<thead><tr><th scope="col">${esc(t('root.compare.method'))}</th><th scope="col">${esc(t('root.compare.status'))}</th><th scope="col">${esc(t('root.compare.iters'))}</th><th scope="col">${esc(t('root.compare.root'))}</th><th scope="col">${esc(t('root.compare.order'))}</th><th scope="col">${esc(t('root.compare.theory'))}</th></tr></thead><tbody>${rows}</tbody>`;
   }
@@ -719,6 +718,15 @@ export class RootsView implements View {
       s.ys.forEach((y, i) => sc.dot(i, y, pal[METHOD_COLOR[m]], m === this.s.m ? 3.2 : 2.2));
     }
   }
+}
+
+function orderText(m: RootMethod, iterates: readonly number[], root: number): string {
+  if (m === 'bisection') {
+    const r = linearRate(iterates, root);
+    return Number.isFinite(r) ? t('root.order.linear', { r: r.toFixed(2) }) : '—';
+  }
+  const p = observedOrder(iterates, root);
+  return Number.isFinite(p) ? p.toFixed(2) : '—';
 }
 
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';

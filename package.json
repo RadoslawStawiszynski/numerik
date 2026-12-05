@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "katex": "^0.19.1",
@@ -25,5 +27,9 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "Numerik: interactive visualizer of numerical methods (integration, root finding)"
 }

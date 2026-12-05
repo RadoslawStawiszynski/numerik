@@ -160,6 +160,25 @@ export function observedOrder(iterates: readonly number[], root: number): number
   return ps[Math.floor(ps.length / 2)]!;
 }
 
+/**
+ * Asymptotic linear rate rho in e_{k+1} ~ rho * e_k, from a least-squares fit of ln(e_k) against k.
+ * Meaningful for linearly convergent methods (bisection, Newton at a multiple root); NaN if < 3 usable points.
+ */
+export function linearRate(iterates: readonly number[], root: number): number {
+  const pts: [number, number][] = [];
+  iterates.forEach((x, k) => {
+    const e = Math.abs(x - root);
+    if (e > 1e-13 && Number.isFinite(e)) pts.push([k, Math.log(e)]);
+  });
+  if (pts.length < 3) return NaN;
+  const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  let num = 0;
+  let den = 0;
+  for (const [x, y] of pts) { num += (x - mx) * (y - my); den += (x - mx) ** 2; }
+  return Math.exp(num / den);
+}
+
 /** Scans [a,b] for sign changes and returns small brackets (useful for suggestions in the UI). */
 export function findBrackets(f: Fn, a: number, b: number, samples = 400): [number, number][] {
   const out: [number, number][] = [];

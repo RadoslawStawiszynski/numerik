@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bisection, findBrackets, newton, numericDerivative, observedOrder, secant,
+  bisection, findBrackets, linearRate, newton, numericDerivative, observedOrder, secant,
 } from '../src/core/roots';
 
 const f = (x: number) => x * x - 2;
@@ -97,6 +97,21 @@ describe('secant', () => {
   it('may diverge from a bad start', () => {
     const r = secant(Math.atan, 3, 4, { tol: 1e-12, maxIter: 100 });
     expect(['diverged', 'max-iter', 'converged', 'flat-secant']).toContain(r.status);
+  });
+});
+
+describe('linear rate', () => {
+  it('bisection halves the error on average (rho ~ 0.5)', () => {
+    const r = bisection((x) => x * x - 2, 1, 2, { tol: 1e-12, maxIter: 100 });
+    expect(linearRate(r.iterates, Math.SQRT2)).toBeGreaterThan(0.4);
+    expect(linearRate(r.iterates, Math.SQRT2)).toBeLessThan(0.6);
+  });
+  it('Newton at a double root also has rho ~ 0.5', () => {
+    const r = newton((x) => (x - 1) ** 2, (x) => 2 * (x - 1), 3, { tol: 1e-10, maxIter: 100 });
+    expect(linearRate(r.iterates, 1)).toBeCloseTo(0.5, 1);
+  });
+  it('NaN for too few points', () => {
+    expect(linearRate([1, 1.5], 1.4142)).toBeNaN();
   });
 });
 

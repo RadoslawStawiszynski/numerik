@@ -104,7 +104,7 @@ export class Chart {
       xScale: options.xScale ?? 'lin', yScale: options.yScale ?? 'lin',
       xLabel: options.xLabel ?? '', yLabel: options.yLabel ?? '',
       zeroAxes: options.zeroAxes ?? false, xTick: options.xTick, yTick: options.yTick,
-      margin: options.margin ?? { l: 52, r: 14, t: 12, b: 34 },
+      margin: options.margin ?? { l: 62, r: 24, t: 12, b: 34 },
     };
     Chart.instances.add(this);
     this.ro = new ResizeObserver(() => this.resize());
@@ -213,7 +213,7 @@ export class Chart {
     if (opts.xLabel) ctx.fillText(opts.xLabel, area.l + area.w, h - 4);
     if (opts.yLabel) {
       ctx.save();
-      ctx.translate(12, area.t + 2);
+      ctx.translate(13, area.t + 2);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'right';
       ctx.fillText(opts.yLabel, 0, 0);

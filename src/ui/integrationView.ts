@@ -197,7 +197,7 @@ export class IntegrationView implements View {
     this.plot.onHover = () => { if (!this.plot.hover) this.setReadout(''); };
     this.conv = new Chart(qs<HTMLCanvasElement>(this.root, '#conv'), {
       xScale: 'log', yScale: 'log', xLabel: t('int.conv.n'), yLabel: t('int.conv.err'),
-      margin: { l: 56, r: 16, t: 12, b: 34 },
+      margin: { l: 64, r: 24, t: 12, b: 34 },
     });
     this.conv.prepare = () => this.prepareConv();
     this.conv.setScene((sc) => this.drawConv(sc));
