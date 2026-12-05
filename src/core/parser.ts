@@ -28,7 +28,7 @@ const math = create(
     addDependencies, subtractDependencies, multiplyDependencies, divideDependencies,
     unaryMinusDependencies, unaryPlusDependencies, modDependencies, hypotDependencies,
     piDependencies, eDependencies, numberDependencies,
-  },
+  } as never,
   // predictable: sqrt(-1) -> NaN instead of a complex number
   { predictable: true, number: 'number' },
 );
@@ -123,6 +123,30 @@ function safeTex(node: MathNode): string {
   }
 }
 
+/**
+ * Symbolic derivative via mathjs, cross-checked against central differences because
+ * functions such as abs/sign/floor yield misleading symbolic derivatives.
+ */
+function symbolicDerivative(node: MathNode, f: (x: number) => number): { fn: (x: number) => number; tex: string } | null {
+  let fn: (x: number) => number;
+  let tex: string;
+  try {
+    const d = math.derivative(node, 'x') as MathNode;
+    fn = toNumberFn(d);
+    tex = safeTex(d);
+  } catch {
+    return null;
+  }
+  for (const x0 of [0.37, 1.21, -0.83]) {
+    if (!Number.isFinite(f(x0))) continue;
+    const h = 1e-5;
+    const num = (f(x0 + h) - f(x0 - h)) / (2 * h);
+    const sym = fn(x0);
+    if (Number.isFinite(num) && Number.isFinite(sym) && Math.abs(num - sym) > 1e-3 * (1 + Math.abs(num))) return null;
+  }
+  return { fn, tex };
+}
+
 /** Parses a user-typed expression in x. Throws ParseError with a readable message. */
 export function parseFunction(input: string): ParsedFunction {
   const source = input.trim();
@@ -145,30 +169,8 @@ export function parseFunction(input: string): ParsedFunction {
     throw new ParseError(err instanceof Error ? err.message : 'Cannot evaluate');
   }
 
-  let derivative: ((x: number) => number) | null = null;
-  let derivativeTex: string | null = null;
-  try {
-    const d = math.derivative(node, 'x') as MathNode;
-    derivative = toNumberFn(d);
-    derivativeTex = safeTex(d);
-    // abs/sign/floor etc. give nonsense symbolic derivatives; verify against finite differences
-    for (const x0 of [0.37, 1.21, -0.83]) {
-      const fx = f(x0);
-      if (!Number.isFinite(fx)) continue;
-      const h = 1e-5;
-      const num = (f(x0 + h) - f(x0 - h)) / (2 * h);
-      const sym = derivative(x0);
-      if (Number.isFinite(num) && Number.isFinite(sym) && Math.abs(num - sym) > 1e-3 * (1 + Math.abs(num))) {
-        derivative = null;
-        derivativeTex = null;
-        break;
-      }
-    }
-  } catch {
-    derivative = null;
-    derivativeTex = null;
-  }
-  return { source, f, derivative, tex: safeTex(node), derivativeTex };
+  const sym = symbolicDerivative(node, f);
+  return { source, f, derivative: sym?.fn ?? null, tex: safeTex(node), derivativeTex: sym?.tex ?? null };
 }
 
 export function tryParse(input: string): { ok: true; fn: ParsedFunction } | { ok: false; error: string } {
