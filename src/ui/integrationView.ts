@@ -48,6 +48,7 @@ const EVALS: Record<IntegrationMethod, (n: number) => number> = {
 
 const N_MAX = 100000;
 const N_SLIDER_MAX = 200;
+const SHAPES_MAX_N = 1500;
 const CONV_N_MAX = 2048;
 const CONV_FLOOR = 1e-17;
 
@@ -495,7 +496,8 @@ export class IntegrationView implements View {
     const color = pal[METHOD_COLOR[this.s.m]];
     const fill = withAlpha(color, 0.3);
     const g = this.grow;
-    const res = integrate(c.fn.f, c.a, c.b, this.s.n, this.s.m);
+    // beyond this many panels the shapes are sub-pixel anyway; skip them to keep redraws fast
+    const res = integrate(c.fn.f, c.a, c.b, this.s.n, this.s.m, { shapes: this.s.n <= SHAPES_MAX_N });
     const outline = res.shapes.length <= 120;
     const drawShape = (s: Shape) => {
       switch (s.kind) {

@@ -30,7 +30,7 @@ Projekt portfolio, przebudowany z kodu pisanego na studiach (2023, Python: całk
 - Krótkie wyjaśnienia każdej metody z wzorami (KaTeX), gotowe przykłady funkcji (w tym osobliwości, nieciągłości, funkcja okresowa).
 - **Stan w URL** (funkcja, parametry, metoda, krok, język) — link „Kopiuj link” odtwarza dokładnie ten sam widok.
 - Bezpieczny parser (math.js, bez `eval`; lista dozwolonych funkcji, odrzucane przypisania, dostęp do właściwości, ciągi znaków i obiekty).
-- Responsywny układ, nawigacja klawiaturą, etykiety i role ARIA, opisy wykresów, `prefers-reduced-motion`, kontrast sprawdzony w obu motywach.
+- Responsywny układ, nawigacja klawiaturą, etykiety i role ARIA, opisy wykresów, `prefers-reduced-motion`, kontrast tekstu ≥ 4,5:1 w obu motywach (policzony).
 
 | | |
 |---|---|
@@ -108,7 +108,7 @@ Build używa ścieżek względnych (`base: './'`) i routingu przez `#hash`, wię
 
 - Parser rozumie jedną zmienną `x` i wybrany zestaw funkcji (sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log/ln, log10/lg, log2, sqrt, cbrt, abs, sign, floor, ceil, round, pow, min, max, mod, hypot, atan2); `^` jest potęgą.
 - Wartość odniesienia to kwadratura numeryczna, nie wynik symboliczny; dla silnie osobliwych całek interfejs ostrzega, że mogła nie osiągnąć zadanej dokładności.
-- Kształty przybliżenia rysowane są dla $n\le 100000$, ale kontury tylko do ~120 podprzedziałów (czytelność).
+- $n$ może sięgać 100000 (wyniki i błędy liczone zawsze), ale kształty przybliżenia rysowane są do $n\le 1500$, a ich kontury do ~120 podprzedziałów (czytelność).
 - Bundle jest duży (~210 kB gzip), bo zawiera math.js z symboliczną pochodną i KaTeX z fontami.
 
 ---
