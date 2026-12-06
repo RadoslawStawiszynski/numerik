@@ -13,6 +13,7 @@ import { t } from './i18n';
 import type { Key } from './i18n';
 import { renderMath, texToHtml } from './katex';
 import { autoYRange, sample, withAlpha } from './plotutil';
+import { ABOVE_SLOTS, BELOW_SLOTS, layoutLabels } from './labels';
 import { pick } from './state';
 
 interface State {
@@ -605,7 +606,10 @@ export class RootsView implements View {
     const f = S.fn.f;
     const run = S.runs[this.s.m];
     const faint = withAlpha(color, 0.35);
-    const label = (txt: string, x: number, dy = 16) => sc.label(txt, x, 0, color, { dx: 0, dy, align: 'center', bold: true });
+    // Labels are collected and laid out together so close iterates never overprint.
+    // Earlier calls have priority (the current step's labels are queued first).
+    const pending: { txt: string; x: number; slots: number[] }[] = [];
+    const label = (txt: string, x: number, slots = BELOW_SLOTS) => { if (Number.isFinite(x)) pending.push({ txt, x, slots }); };
 
     if (this.s.m === 'bisection') {
       const br = S.brackets;
@@ -631,7 +635,7 @@ export class RootsView implements View {
         sc.seg(s.x, s.fx, s.next, 0, c, cur ? 2.6 : 1.6);
         sc.dot(s.x, s.fx, c, cur ? 5 : 3.5);
         if (Number.isFinite(s.next)) sc.dot(s.next, 0, cur ? color : faint, cur ? 5 : 3.5, true);
-        if (cur) { label(`x${sub(s.k)}`, s.x); label(`x${sub(s.k + 1)}`, s.next, 30); }
+        if (cur) { label(`x${sub(s.k)}`, s.x); label(`x${sub(s.k + 1)}`, s.next); }
       }
       if (k === 0) { sc.seg(S.x0, 0, S.x0, f(S.x0), color, 1.3, [3, 3]); sc.dot(S.x0, f(S.x0), color, 5); sc.dot(S.x0, 0, color, 5, true); label('x₀', S.x0); }
     } else if (this.s.m === 'secant') {
@@ -661,14 +665,19 @@ export class RootsView implements View {
         label('a', cur[0]); label('b', cur[1]);
       }
       const nextStep = st[k];
-      if (nextStep) { sc.seg(nextStep.c, 0, nextStep.c, nextStep.fc, color, 1.4, [3, 3]); sc.dot(nextStep.c, nextStep.fc, color, 4.5, true); label('c', nextStep.c, 30); }
+      if (nextStep) { sc.seg(nextStep.c, 0, nextStep.c, nextStep.fc, color, 1.4, [3, 3]); sc.dot(nextStep.c, nextStep.fc, color, 4.5, true); label('c', nextStep.c); }
       for (let i = 0; i < k && i < st.length; i++) sc.dot(st[i]!.c, 0, i === k - 1 ? color : faint, 3.5);
     }
     // final root marker
-    if (k >= steps.length && run.status === 'converged' && Number.isFinite(run.root)) {
-      sc.dot(run.root, 0, pal.text, 6, true);
-      sc.label(`x* ≈ ${fmt(run.root, 8)}`, run.root, 0, pal.text, { dy: -12, dx: 0, align: 'center', bold: true });
-    }
+    const showRoot = k >= steps.length && run.status === 'converged' && Number.isFinite(run.root);
+    if (showRoot) sc.dot(run.root, 0, pal.text, 6, true);
+    sc.ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    const reqs = pending.map((p) => ({ px: sc.X(p.x), w: sc.ctx.measureText(p.txt).width, slots: p.slots }));
+    const rootTxt = showRoot ? `x* ≈ ${fmt(run.root, 8)}` : '';
+    if (showRoot) reqs.push({ px: sc.X(run.root), w: sc.ctx.measureText(rootTxt).width, slots: ABOVE_SLOTS });
+    const place = layoutLabels(reqs);
+    pending.forEach((p, i) => sc.label(p.txt, p.x, 0, color, { ...place[i]!, align: 'center', bold: true }));
+    if (showRoot) sc.label(rootTxt, run.root, 0, pal.text, { ...place[pending.length]!, align: 'center', bold: true });
     const h = this.plot.hover;
     if (h && h.px >= sc.area.l && h.px <= sc.area.l + sc.area.w) {
       const x = sc.invX(h.px);
