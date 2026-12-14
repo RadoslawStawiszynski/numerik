@@ -62,3 +62,31 @@ export function illinois(f: Fn, a: number, b: number, opt: RootOptions = DEFAULT
 
   return { status: 'max-iter', root: (a + b) / 2, iterates };
 }
+
+/**
+ * Steffensen's method: x_{k+1} = x_k − f(x_k)² / (f(x_k + f(x_k)) − f(x_k)).
+ * Derivative-free, quadratically convergent (Steffensen, 1973).
+ */
+export function steffensen(f: Fn, x0: number, opt: RootOptions = DEFAULT_ROOT_OPTIONS): ExtraRun {
+  const iterates: number[] = [x0];
+  let x = x0;
+  const finish = (status: RootStatus, root: number): ExtraRun => ({ status, root, iterates });
+
+  for (let k = 0; k < opt.maxIter; k++) {
+    const fx = f(x);
+    if (!Number.isFinite(fx)) return finish('undefined', x);
+    if (fx === 0) return finish('converged', x);
+    const fxfx = f(x + fx);
+    if (!Number.isFinite(fxfx)) return finish('undefined', x);
+    const denom = fxfx - fx;
+    if (denom === 0) return finish('flat-secant', x);
+    const next = x - (fx * fx) / denom;
+    iterates.push(next);
+    if (!Number.isFinite(next)) return finish('undefined', next);
+    if (Math.abs(next) > 1e12) return finish('diverged', next);
+    if (Math.abs(next - x) <= opt.tol * Math.max(1, Math.abs(next))) return finish('converged', next);
+    x = next;
+  }
+
+  return finish('max-iter', x);
+}
