@@ -80,3 +80,20 @@ export function gaussLegendre(
   }
   return sign * halfH * sum;
 }
+
+/**
+ * Richardson extrapolation: given a coarse and a fine approximation whose errors
+ * scale as O(n^{-order}), eliminate the leading error term.
+ *
+ * R = fine + (fine − coarse) / (ratio^order − 1)
+ *
+ * @param coarse – approximation with n sub-intervals
+ * @param fine   – approximation with n·ratio sub-intervals
+ * @param order  – convergence order p (error ~ C·n^{-p}); must be > 0
+ * @param ratio  – refinement factor (default 2); must be > 1
+ * @returns extrapolated value, or `fine` unchanged when order ≤ 0 or ratio ≤ 1
+ */
+export function richardson(coarse: number, fine: number, order: number, ratio = 2): number {
+  if (order <= 0 || ratio <= 1) return fine;
+  return fine + (fine - coarse) / (ratio ** order - 1);
+}
