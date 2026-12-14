@@ -97,3 +97,62 @@ export function richardson(coarse: number, fine: number, order: number, ratio = 
   if (order <= 0 || ratio <= 1) return fine;
   return fine + (fine - coarse) / (ratio ** order - 1);
 }
+
+/**
+ * Romberg integration: iterated Richardson extrapolation of the composite trapezoid rule.
+ *
+ * R(k,0) = T(2^k)   (trapezoid with 2^k sub-intervals, reusing previous nodes)
+ * R(k,j) = R(k,j−1) + (R(k,j−1) − R(k−1,j−1)) / (4^j − 1)
+ *
+ * Convergence criterion: |R(k,k) − R(k−1,k−1)| ≤ tol · max(1, |R(k,k)|)
+ *
+ * @see https://en.wikipedia.org/wiki/Romberg%27s_method
+ */
+export function romberg(
+  f: Fn, a: number, b: number, tol = 1e-12, maxLevel = 20,
+): { value: number; table: number[][]; converged: boolean; evaluations: number } {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return { value: NaN, table: [], converged: false, evaluations: 0 };
+  }
+  if (a === b) {
+    return { value: 0, table: [[0]], converged: true, evaluations: 0 };
+  }
+
+  const sign = a < b ? 1 : -1;
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const width = hi - lo;
+
+  let evaluations = 0;
+  const table: number[][] = [];
+
+  // R(0,0): trapezoid with 1 sub-interval
+  const fa = f(lo); evaluations++;
+  const fb = f(hi); evaluations++;
+  table.push([(width / 2) * (fa + fb)]);
+
+  for (let k = 1; k <= maxLevel; k++) {
+    // R(k,0): trapezoid with 2^k sub-intervals (reuse previous, add new midpoints)
+    const h = width / (2 ** k);
+    let sum = 0;
+    for (let j = 1; j <= 2 ** (k - 1); j++) {
+      sum += f(lo + (2 * j - 1) * h);
+      evaluations++;
+    }
+    const row = [table[k - 1]![0]! / 2 + h * sum];
+
+    // R(k,j): Richardson extrapolation with order 2j
+    for (let j = 1; j <= k; j++) {
+      row.push(richardson(table[k - 1]![j - 1]!, row[j - 1]!, 2 * j));
+    }
+    table.push(row);
+
+    // Convergence check on the diagonal
+    if (Math.abs(row[k]! - table[k - 1]![k - 1]!) <= tol * Math.max(1, Math.abs(row[k]!))) {
+      return { value: sign * row[k]!, table, converged: true, evaluations };
+    }
+  }
+
+  const last = table[maxLevel]![maxLevel]!;
+  return { value: sign * last, table, converged: false, evaluations };
+}

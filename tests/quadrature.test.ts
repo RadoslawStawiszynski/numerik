@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { gaussLegendre, richardson } from '../src/core/quadrature';
+import { gaussLegendre, richardson, romberg } from '../src/core/quadrature';
 import { integrate } from '../src/core/integration';
 
 it('gaussLegendre: exact for polynomials', () => {
@@ -48,4 +48,31 @@ it('richardson: improves midpoint order', () => {
   const errorBefore = Math.abs(fine - ref);
   const errorAfter = Math.abs(extrapolated - ref);
   expect(errorAfter).toBeLessThanOrEqual(errorBefore / 100);
+});
+
+it('romberg: table structure', () => {
+  const f = (x: number) => x * x + 1;
+  const a = 0, b = 2;
+  const { table } = romberg(f, a, b, 1e-12, 5);
+  // table[0][0] = trapezoid with n = 1
+  const trap1 = (b - a) / 2 * (f(a) + f(b));
+  expect(table[0]![0]!).toBe(trap1);
+  // table[1][1] = Simpson with n = 2
+  const m = (a + b) / 2;
+  const simp2 = (b - a) / 6 * (f(a) + 4 * f(m) + f(b));
+  expect(table[1]![1]!).toBeCloseTo(simp2, 12);
+});
+
+it('romberg: converges fast on smooth functions', () => {
+  const { value, converged, evaluations } = romberg(Math.sin, 0, Math.PI, 1e-12, 20);
+  expect(converged).toBe(true);
+  expect(Math.abs(value - 2)).toBeLessThan(1e-12);
+  expect(evaluations).toBeLessThan(300);
+});
+
+it('romberg: reports non-convergence', () => {
+  const f = (x: number) => 1 / Math.sqrt(x);
+  const { value, converged } = romberg(f, 1e-12, 1, 1e-12, 3);
+  expect(converged).toBe(false);
+  expect(Number.isFinite(value)).toBe(true);
 });
