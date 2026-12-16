@@ -104,10 +104,15 @@ export function richardson(coarse: number, fine: number, order: number, ratio = 
  * R(k,0) = T(2^k)   (trapezoid with 2^k sub-intervals, reusing previous nodes)
  * R(k,j) = R(k,j−1) + (R(k,j−1) − R(k−1,j−1)) / (4^j − 1)
  *
- * Convergence criterion: |R(k,k) − R(k−1,k−1)| ≤ tol · max(1, |R(k,k)|)
+ * Convergence criterion: |R(k,k) − R(k−1,k−1)| ≤ tol · max(1, |R(k,k)|), checked only
+ * from level MIN_LEVEL on: with few samples a periodic integrand can alias to a flat
+ * diagonal (∫₀^2π sin²x sampled at 0, π, 2π gives 0 twice in a row).
  *
  * @see https://en.wikipedia.org/wiki/Romberg%27s_method
  */
+/** Lowest level at which Romberg may declare convergence (2^4 + 1 = 17 samples). */
+const MIN_LEVEL = 4;
+
 export function romberg(
   f: Fn, a: number, b: number, tol = 1e-12, maxLevel = 20,
 ): { value: number; table: number[][]; converged: boolean; evaluations: number } {
@@ -148,7 +153,7 @@ export function romberg(
     table.push(row);
 
     // Convergence check on the diagonal
-    if (Math.abs(row[k]! - table[k - 1]![k - 1]!) <= tol * Math.max(1, Math.abs(row[k]!))) {
+    if (k >= Math.min(MIN_LEVEL, maxLevel) && Math.abs(row[k]! - table[k - 1]![k - 1]!) <= tol * Math.max(1, Math.abs(row[k]!))) {
       return { value: sign * row[k]!, table, converged: true, evaluations };
     }
   }

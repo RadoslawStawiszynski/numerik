@@ -76,3 +76,11 @@ it('romberg: reports non-convergence', () => {
   expect(converged).toBe(false);
   expect(Number.isFinite(value)).toBe(true);
 });
+
+it('romberg: periodic integrand does not alias to a false convergence', () => {
+  const r = romberg((x) => Math.sin(x) ** 2, 0, 2 * Math.PI);
+  expect(r.converged).toBe(true);
+  expect(r.value).toBeCloseTo(Math.PI, 10);
+  const q = romberg((x) => Math.sin(2 * x) ** 2, 0, 2 * Math.PI);
+  expect(q.value).toBeCloseTo(Math.PI, 10);
+});
